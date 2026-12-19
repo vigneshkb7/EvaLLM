@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evallm
+      POSTGRES_PASSWORD: evallm
+      POSTGRES_DB: evallm
+    ports:
+      - "5432:5432"
+    volumes:
+      - evallm_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evallm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.worker
+    environment:
+      EVALLM_DATABASE_URL: postgresql+asyncpg://evallm:evallm@postgres:5432/evallm
+      EVALLM_LLM_PROVIDER: mock
+      EVALLM_MAX_CONCURRENCY: 8
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  evallm_pg_data:

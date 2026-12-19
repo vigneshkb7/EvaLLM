@@ -1,0 +1,53 @@
+{
+  "family": "evallm-backend-worker",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/evallmTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "evallm-api-worker",
+      "image": "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/evallm-worker:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "EVALLM_LLM_PROVIDER", "value": "openai_compatible" },
+        { "name": "EVALLM_JUDGE_MODEL", "value": "gpt-4o-mini" },
+        { "name": "EVALLM_MAX_CONCURRENCY", "value": "12" }
+      ],
+      "secrets": [
+        {
+          "name": "EVALLM_DATABASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:evallm/db-url"
+        },
+        {
+          "name": "EVALLM_LLM_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:evallm/llm-api-key"
+        },
+        {
+          "name": "LANGFUSE_PUBLIC_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:evallm/langfuse-pk"
+        },
+        {
+          "name": "LANGFUSE_SECRET_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:evallm/langfuse-sk"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/evallm-worker",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}
