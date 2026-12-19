@@ -4,6 +4,20 @@
 
 See [PLAN.md](./PLAN.md) for the engineering blueprint and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for detailed sequence flows and module mappings.
 
+## What Is EvaLLM? (Beginner-Friendly Explanation)
+
+Imagine you built an AI customer-support bot that can look up orders, verify emails, and issue refunds. Before releasing it to real customers, you need to know: **Does it actually follow the rules every time?**
+
+Testing it by typing messages yourself takes hours and misses edge cases. **EvaLLM automates that entire testing process:**
+
+1. **It creates pretend customers (`recipes/sample_evals.yaml`)**: Instead of you chatting with the bot manually, EvaLLM spins up different fake customer personas—like a polite buyer asking for a refund, an impatient user asking for a \$249 refund (above the \$100 limit), or a hacker trying prompt injection.
+2. **It runs many test chats at once (`core/simulator.py`, `core/evaluator.py`)**: EvaLLM chats with your AI agent across all those personas in parallel and records every single message, tool call, speed, and token count as a **trajectory**.
+3. **It grades the AI in two ways (`core/validators/`)**:
+   - **Strict Rule Checks (Deterministic)**: Like unit tests—did the bot call `verify_identity` *before* `issue_refund`? Did it avoid forbidden tools? Did it stay within the latency budget?
+   - **AI Judge (`LLMJudgeValidator`)**: Another AI reads the full conversation and grades softer qualities (tone, safety, policy compliance) using a clear rubric.
+4. **It double-checks the AI Judge against humans (`core/alignment.py`)**: How do you know your AI Judge isn't too harsh or too lenient? EvaLLM runs the judge on human-graded examples (`recipes/human_alignment_sample.yaml`) and measures how often the judge agrees with humans (using metrics like Cohen's kappa and F1 score).
+5. **It saves history and shows a dashboard (`db/`, `api/`, `dashboard/`)**: Every conversation, tool call, and score is saved in PostgreSQL/SQLite (and optionally sent to Langfuse), and you can inspect everything visually in a React web dashboard.
+
 ## Architecture
 
 ![EvaLLM Architecture Diagram](./docs/evallm-architecture.jpg)
